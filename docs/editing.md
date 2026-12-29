@@ -42,3 +42,5 @@ own with `abbreviations={{ sig: 'Best regards' }}`, which expands from `:sig`.
 | `Mod+D` | Select the next occurrence |
 | `Mod+click` or `Alt+click` | Add a cursor |
 | `Alt+Shift+drag` | Rectangular selection |
+
+Inside a data table, Tab, Enter and Escape work on cells: see [Data tables](data-tables.md#keyboard).

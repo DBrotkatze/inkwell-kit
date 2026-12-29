@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Keyboard navigation in data tables: Tab goes from the end of a row to the start of the next, and Enter saves a text,
+  number or URL cell without leaving it. See `docs/data-tables.md`.
+
+### Changed
+
+- Enter and Escape in a data table's text, number and URL cells now keep focus in the cell instead of leaving it.
+
+### Fixed
+
+- Saving any data table edit rebuilt the table and dropped focus to the page.
+- Escape in a data table cell saved the typed text instead of reverting it.
+- Creating a select option did not set it on the cell.
+- The print copies of data table cells and titles showed on screen, so each value appeared twice.
+- README links to a recipes page that did not exist.
+
 ## 0.6.0 - 2026-12-22
 
 ### Added
