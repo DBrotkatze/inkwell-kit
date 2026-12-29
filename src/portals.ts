@@ -20,6 +20,15 @@ export class PortalStore {
     this.emit()
   }
 
+  /** New content for an element already shown: the key stays, so React keeps its state and the focus in it. */
+  update(element: HTMLElement, node: ReactNode) {
+    const entry = this.entries.get(element)
+    if (!entry) return false
+    this.entries.set(element, { ...entry, node })
+    this.emit()
+    return true
+  }
+
   remove(element: HTMLElement) {
     if (this.entries.delete(element)) this.emit()
   }

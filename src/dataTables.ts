@@ -4,7 +4,7 @@ import type { EditorState, Range } from '@codemirror/state'
 import { Decoration, type DecorationSet, type EditorView } from '@codemirror/view'
 import { createElement, Fragment, useRef } from 'react'
 import { DataTable } from './DataTable.js'
-import { ReactWidget } from './portals.js'
+import { host, ReactWidget } from './portals.js'
 import { overlapsSelection, selectionAwareField, type SelectionSpan } from './tables.js'
 
 // A ```table fence renders as an editable table, and shows its JSON while the caret is inside.
@@ -47,6 +47,11 @@ class DataTableWidget extends ReactWidget {
     element.className = 'cm-data-table-block'
     followText(view, element)
     return element
+  }
+
+  // Every edit changes `source`. Keeping the element keeps the focused cell.
+  updateDOM(element: HTMLElement, view: EditorView) {
+    return view.state.facet(host).portals.update(element, this.render(view))
   }
 
   render(view: EditorView) {

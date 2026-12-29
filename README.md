@@ -9,7 +9,7 @@
 [![npm version](https://img.shields.io/npm/v/inkwellkit)](https://www.npmjs.com/package/inkwellkit)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Live demo](https://coros-hq.github.io/inkwell-kit/) · [Recipes](docs/recipes.md) · [Playground source](playground/) · [Report an issue](https://github.com/coros-hq/inkwell-kit/issues)
+[Live demo](https://coros-hq.github.io/inkwell-kit/) · [Guides](#guides) · [Playground source](playground/) · [Report an issue](https://github.com/coros-hq/inkwell-kit/issues)
 
 ![Typing Markdown in the editor: formatting, an alert, a task list, math, a table and a code block render as you go, then source mode shows the plain Markdown](docs/media/demo.gif)
 
@@ -69,7 +69,7 @@ One thing to know: data tables and charts are saved as fenced JSON blocks inside
 - Docs, specs and runbooks that print cleanly to PDF
 - Comment and ticket editors that accept pasted content from other tools
 
-[Recipes](docs/recipes.md) has copy-paste code for Next.js, saving, switching documents, read-only views and more.
+The [guides](#guides) cover data tables, charts, images and files, theming and more.
 
 ## Features
 
@@ -102,35 +102,35 @@ Requires React 18.2 or newer. The package is ES modules only and needs a bundler
 
 The editor fills its parent, so **give the parent a height**. Saving is up to you: `onChange` gives you the markdown, and it fires for user edits only, not when you change `value`.
 
-The bundle is marked `'use client'`, so it can be imported from a client component in Next.js and other server-rendering frameworks. Server rendering outputs the toolbar and an empty editing area; the content appears in the browser. [Next.js and other setups](docs/recipes.md#nextjs-app-router)
+The bundle is marked `'use client'`, so it can be imported from a client component in Next.js and other server-rendering frameworks. Server rendering outputs the toolbar and an empty editing area; the content appears in the browser.
 
 ## Props
 
-| Prop                               | Type                                              | Description                                                        |
-| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
-| `value`                            | `string`                                          | Markdown, for a controlled editor                                  |
-| `defaultValue`                     | `string`                                          | Starting markdown, for an uncontrolled editor                      |
-| `onChange`                         | `(value: string) => void`                         | Fires for user edits only, not for changes to `value`              |
-| `mode`                             | `'live' \| 'source'`                              | `'live'` is the default                                            |
-| `theme`                            | `'auto' \| 'light' \| 'dark' \| { mode, tokens }` | `'auto'` is the default. See [Theming](#theming)                   |
-| `dir`                              | `'auto' \| 'ltr' \| 'rtl'`                        | `'auto'` is the default. See [Right-to-left languages](docs/rtl.md) |
-| `readOnly`                         | `boolean`                                         | Blocks editing and hides the toolbar                               |
-| `placeholder`                      | `string`                                          | Shown while empty                                                  |
-| `toolbar`                          | `boolean \| ToolbarItem[] \| (api) => ReactNode`  | `true` by default. See [Toolbar](docs/toolbar.md)                  |
-| `components`                       | `Partial<EditorComponents>`                       | See [Your own components](docs/components.md)                      |
-| `features`                         | `Partial<Features>`                               | See [Turning features off](#turning-features-off)                  |
-| `labels`                           | `Partial<Labels>`                                 | See [Labels](#labels)                                              |
+| Prop                               | Type                                              | Description                                                                                        |
+| ---------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `value`                            | `string`                                          | Markdown, for a controlled editor                                                                  |
+| `defaultValue`                     | `string`                                          | Starting markdown, for an uncontrolled editor                                                      |
+| `onChange`                         | `(value: string) => void`                         | Fires for user edits only, not for changes to `value`                                              |
+| `mode`                             | `'live' \| 'source'`                              | `'live'` is the default                                                                            |
+| `theme`                            | `'auto' \| 'light' \| 'dark' \| { mode, tokens }` | `'auto'` is the default. See [Theming](#theming)                                                   |
+| `dir`                              | `'auto' \| 'ltr' \| 'rtl'`                        | `'auto'` is the default. See [Right-to-left languages](docs/rtl.md)                                |
+| `readOnly`                         | `boolean`                                         | Blocks editing and hides the toolbar                                                               |
+| `placeholder`                      | `string`                                          | Shown while empty                                                                                  |
+| `toolbar`                          | `boolean \| ToolbarItem[] \| (api) => ReactNode`  | `true` by default. See [Toolbar](docs/toolbar.md)                                                  |
+| `components`                       | `Partial<EditorComponents>`                       | See [Your own components](docs/components.md)                                                      |
+| `features`                         | `Partial<Features>`                               | See [Turning features off](#turning-features-off)                                                  |
+| `labels`                           | `Partial<Labels>`                                 | See [Labels](#labels)                                                                              |
 | `lang`                             | `string`                                          | BCP 47 tag such as `ja` or `zh-Hans`. Default: the page's. See [Chinese and Japanese](docs/cjk.md) |
-| `toolbarPosition`                  | `ToolbarPosition`                                 | Controlled toolbar position                                        |
-| `defaultToolbarPosition`           | `ToolbarPosition`                                 | `'floating'` by default                                            |
-| `onToolbarPositionChange`          | `(position) => void`                              | The user moved the toolbar                                         |
-| `media`                            | `MediaOptions`                                    | See [Images and files](docs/media.md)                              |
-| `links`                            | `LinkAdapter`                                     | See [Links and mentions](docs/editing.md#links-and-mentions)       |
-| `slashCommands`                    | `SlashCommand[] \| (defaults) => SlashCommand[]`  | See [Slash commands](docs/editing.md#slash-commands)               |
-| `abbreviations`                    | `Record<string, string>`                          | Extra text expansions                                              |
-| `abbreviationTrigger`              | `string`                                          | `':'` by default                                                   |
-| `extensions`                       | `Extension[]`                                     | Extra CodeMirror extensions. Keep the array stable between renders |
-| `className`, `style`, `aria-label` |                                                   | Applied to the editor                                              |
+| `toolbarPosition`                  | `ToolbarPosition`                                 | Controlled toolbar position                                                                        |
+| `defaultToolbarPosition`           | `ToolbarPosition`                                 | `'floating'` by default                                                                            |
+| `onToolbarPositionChange`          | `(position) => void`                              | The user moved the toolbar                                                                         |
+| `media`                            | `MediaOptions`                                    | See [Images and files](docs/media.md)                                                              |
+| `links`                            | `LinkAdapter`                                     | See [Links and mentions](docs/editing.md#links-and-mentions)                                       |
+| `slashCommands`                    | `SlashCommand[] \| (defaults) => SlashCommand[]`  | See [Slash commands](docs/editing.md#slash-commands)                                               |
+| `abbreviations`                    | `Record<string, string>`                          | Extra text expansions                                                                              |
+| `abbreviationTrigger`              | `string`                                          | `':'` by default                                                                                   |
+| `extensions`                       | `Extension[]`                                     | Extra CodeMirror extensions. Keep the array stable between renders                                 |
+| `className`, `style`, `aria-label` |                                                   | Applied to the editor                                                                              |
 
 A `ref` gives you `focus()`, `getValue()`, `insert(text)`, `run(command)`, `print()`, `getState()`,
 `subscribe(listener)` and the CodeMirror `view`.
@@ -161,7 +161,6 @@ Replace any text the editor shows. `DEFAULT_LABELS` lists every key.
 
 ## Guides
 
-- [Recipes](docs/recipes.md): Next.js, saving, switching documents, read-only views, sharing tables
 - [Toolbar](docs/toolbar.md) and [Your own components](docs/components.md)
 - [Data tables and Copy as Markdown](docs/data-tables.md)
 - [Charts](docs/charts.md)

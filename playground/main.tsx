@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Calendar as CalendarIcon, ClipboardPaste, FileText, Moon, Printer, RotateCcw, Sun } from 'lucide-react'
+import { Calendar as CalendarIcon, ClipboardPaste, FileText, Moon, Printer, RotateCcw, Sun, Keyboard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Calendar } from '@/components/ui/calendar'
@@ -12,6 +12,7 @@ import zhHansSample from '../test/cjk/zh-hans.md?raw'
 import zhHantSample from '../test/cjk/zh-hant.md?raw'
 import jaSample from '../test/cjk/ja.md?raw'
 import printSample from '../test/print/fixture.md?raw'
+import { keysSample } from './keys-sample'
 import wordHtml from '../test/paste/fixtures/hand-made-word.html?raw'
 import docsHtml from '../test/paste/fixtures/hand-made-google-docs.html?raw'
 import notionHtml from '../test/paste/fixtures/hand-made-notion.html?raw'
@@ -138,6 +139,10 @@ function App() {
         <span data-testid="status" className="ml-auto text-sm text-muted-foreground">
           {value.length} characters {opened}
         </span>
+        <Button variant="outline" size="sm" onClick={() => { setLang(undefined); setValue(keysSample) }} title="A data table with every cell type, and what to press">
+          <Keyboard />
+          Keys test
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setValue(printSample)} title="Several pages: tables, a data table, code, math, an image, a chart">
           <FileText />
           Print sample

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { redo, undo } from '@codemirror/commands'
+import { forceParsing } from '@codemirror/language'
 import { act, createRef } from 'react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -26,6 +28,8 @@ const DOC = `intro\n\n\`\`\`table\n${JSON.stringify(SPEC)}\n\`\`\`\n\nend`
 function editor(props: InkwellKitProps) {
   const ref = createRef<InkwellKitHandle>()
   const view = render(<InkwellKit ref={ref} {...props} />)
+  // CodeMirror stops its first parse after 20 ms, and tables only appear once the block is parsed.
+  act(() => { forceParsing(ref.current!.view!, ref.current!.view!.state.doc.length, 5000) })
   return { ...view, ref, select: (anchor: number) => act(() => ref.current!.view!.dispatch({ selection: { anchor } })) }
 }
 
@@ -101,6 +105,71 @@ describe('data table in the editor', () => {
     fireEvent.blur(input)
     expect(ref.current!.getValue()).toContain('"Dune Messiah"')
     expect(ref.current!.getValue().startsWith('intro\n\n```table\n{')).toBe(true)
+  })
+
+  it('keeps the focused cell through its own edits', () => {
+    const { container, ref } = editor({ defaultValue: DOC })
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Title"]')!
+    input.focus()
+    fireEvent.change(input, { target: { value: 'Ulysses' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(ref.current!.getValue()).toContain('"Ulysses"')
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('reverts on Escape without writing', () => {
+    const { container, ref } = editor({ defaultValue: DOC })
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Title"]')!
+    input.focus()
+    fireEvent.change(input, { target: { value: 'oops' } })
+    fireEvent.keyDown(input, { key: 'Escape' })
+    fireEvent.blur(input)
+    expect(input.value).toBe('Dune')
+    expect(ref.current!.getValue()).toBe(DOC)
+  })
+
+  it('shows what was stored when a number is refused', () => {
+    const { container } = editor({ defaultValue: DOC })
+    const input = container.querySelectorAll<HTMLInputElement>('input[aria-label="Pages"]')[1]
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.blur(input)
+    fireEvent.change(input, { target: { value: 'many' } })
+    fireEvent.blur(input)
+    expect(input.value).toBe('')
+  })
+
+  it('tabs from the end of a row to the next row, past its remove button', () => {
+    const { container } = editor({ defaultValue: DOC })
+    const [first, second] = container.querySelectorAll('.ink-dt tbody tr')
+    const last = first.querySelector<HTMLButtonElement>('.ink-dt-cell-button')!
+    last.focus()
+    fireEvent.keyDown(last, { key: 'Tab' })
+    expect(document.activeElement).toBe(second.querySelector('input[aria-label="Title"]'))
+  })
+
+  it('follows undo and redo of its own edit', () => {
+    const { container, ref } = editor({ defaultValue: DOC })
+    const title = () => container.querySelector<HTMLInputElement>('input[aria-label="Title"]')!
+    fireEvent.change(title(), { target: { value: 'Ulysses' } })
+    fireEvent.blur(title())
+    act(() => { undo(ref.current!.view!) })
+    expect(title().value).toBe('Dune')
+    act(() => { redo(ref.current!.view!) })
+    expect(title().value).toBe('Ulysses')
+  })
+
+  it('creates an option, picks it and returns to the cell', () => {
+    const { container, ref } = editor({ defaultValue: DOC })
+    const button = container.querySelectorAll<HTMLButtonElement>('.ink-dt-cell-button')[1]
+    fireEvent.click(button)
+    const search = document.querySelector<HTMLInputElement>('.ink-dt-search')!
+    fireEvent.change(search, { target: { value: 'Done' } })
+    fireEvent.keyDown(search, { key: 'Enter' })
+    const spec = JSON.parse(ref.current!.getValue().split('```table\n')[1].split('\n```')[0])
+    const option = spec.columns[2].options.find((o: { label: string }) => o.label === 'Done')
+    expect(spec.rows[1].cells.c3).toBe(option.id)
+    expect(document.querySelector('.ink-dt-search')).toBeNull()
+    expect(document.activeElement).toBe(button)
   })
 
   it('adds a row', () => {

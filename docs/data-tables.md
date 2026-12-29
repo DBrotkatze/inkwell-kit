@@ -11,6 +11,15 @@ puts two formats on the clipboard in one write:
 The button also works in a read-only editor. It is hidden for a table with no columns. Where the async clipboard is not
 available (a page that is not a secure context) it falls back to `writeText`, then to `document.execCommand('copy')`.
 
+### Keyboard
+
+- **Tab** and **Shift+Tab** move between cells and save the one you leave. Tab goes from the end of a row to the start
+  of the next. Shift+Tab from the start of a row stops on that row's remove button on the way.
+- **Enter** saves a text, number or URL cell and stays in it. On a select or date cell it opens the picker.
+- **Escape** puts back a text, number or URL cell's saved value, or closes a picker.
+
+### Copying
+
 How cells are written:
 
 | Column | Copied as |

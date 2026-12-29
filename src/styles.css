@@ -695,6 +695,8 @@
 .inkwellkit-root .ink-dt { font-family: var(--ink-font); font-size: 14px; line-height: 1.4; color: var(--ink-foreground); }
 .inkwellkit-root .ink-dt button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .inkwellkit-root .ink-dt button:disabled { cursor: default; }
+/* Text copies of the inputs, shown only on paper. */
+.inkwellkit-root .ink-dt .ink-dt-print { display: none; }
 .inkwellkit-root .ink-dt-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 15px; font-weight: 600; }
 .inkwellkit-root .ink-dt-title input { flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: 0; outline: 0; padding: 0; }
 .inkwellkit-root .ink-dt-title input::placeholder { color: var(--ink-muted-foreground); opacity: 0.5; }

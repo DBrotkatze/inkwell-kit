@@ -79,12 +79,32 @@ function Item({ icon: Icon, children, onClick, danger, active }: {
  */
 const composing = (e: { nativeEvent: KeyboardEvent; keyCode: number }) => e.nativeEvent.isComposing || e.keyCode === 229
 
+/** Tab past the last cell of a row goes to the next row's first cell, over its remove button. */
+function tabToNextRow(e: React.KeyboardEvent<HTMLTableSectionElement>) {
+  if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || composing(e)) return
+  const cell = (e.target as HTMLElement).closest('td[data-cell]')
+  // Popovers are portals: their events arrive here although their elements are elsewhere.
+  if (!cell || !e.currentTarget.contains(cell) || cell.nextElementSibling?.hasAttribute('data-cell')) return
+  const next = cell.parentElement!.nextElementSibling?.querySelector<HTMLElement>('td[data-cell] :is(input, button, a[href]):not(:disabled)')
+  if (!next) return
+  e.preventDefault()
+  next.focus()
+  if (next instanceof HTMLInputElement && next.type === 'text') next.select()
+}
+
 /** Commits on blur or Enter and reverts on Escape, so the document isn't rewritten per keystroke. */
 function CommitInput({ value, onCommit, type = 'text', right, placeholder, disabled, label }: {
   value: string; onCommit: (v: string) => void; type?: string; right?: boolean; placeholder?: string; disabled?: boolean; label: string
 }) {
   const [draft, setDraft] = useState(value)
-  useEffect(() => setDraft(value), [value])
+  // Bumped on commit, so text that was stored differently (or refused) shows what was stored.
+  const [commits, setCommits] = useState(0)
+  useEffect(() => setDraft(value), [value, commits])
+  const commit = () => {
+    if (draft === value) return
+    onCommit(draft)
+    setCommits((n) => n + 1)
+  }
   return (
     <>
     <input
@@ -95,10 +115,11 @@ function CommitInput({ value, onCommit, type = 'text', right, placeholder, disab
       aria-label={label}
       className={`ink-dt-input${right ? ' ink-dt-right' : ''}`}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => { if (draft !== value) onCommit(draft) }}
+      onBlur={commit}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && !composing(e)) e.currentTarget.blur()
-        if (e.key === 'Escape' && !composing(e)) { setDraft(value); e.currentTarget.blur() }
+        // Neither leaves the cell, so the next Tab carries on from here.
+        if (e.key === 'Enter' && !composing(e)) commit()
+        if (e.key === 'Escape' && !composing(e)) setDraft(value)
         e.stopPropagation()
       }}
     />
@@ -140,8 +161,10 @@ function OptionMenu({ option, onPick, onDelete }: { option: SelectOption; onPick
   )
 }
 
-function SelectCell({ column, value, readOnly, onChange, onUpdateColumn }: {
+function SelectCell({ column, value, readOnly, onChange, onUpdateColumn, onCreate }: {
   column: TableColumn; value: CellValue | undefined; readOnly: boolean; onChange: (v: CellValue) => void; onUpdateColumn: (c: TableColumn) => void
+  /** Adds the option and picks it in one write; two writes would each start from the same old table. */
+  onCreate: (column: TableColumn, optionId: string) => void
 }) {
   const { labels } = useEditorUI()
   const ref = useRef<HTMLButtonElement>(null)
@@ -149,7 +172,11 @@ function SelectCell({ column, value, readOnly, onChange, onUpdateColumn }: {
   const [query, setQuery] = useState('')
   const options = column.options ?? []
   const current = options.find((o) => o.id === value)
-  const close = useCallback(() => { setOpen(false); setQuery('') }, [])
+  const close = useCallback(() => {
+    setOpen(false)
+    setQuery('')
+    ref.current?.focus({ preventScroll: true })
+  }, [])
 
   const q = query.trim()
   const filtered = options.filter((o) => o.label.toLowerCase().includes(q.toLowerCase()))
@@ -157,8 +184,7 @@ function SelectCell({ column, value, readOnly, onChange, onUpdateColumn }: {
 
   const create = () => {
     const option = { id: newId(), label: q, color: PALETTE[1 + (options.length % (PALETTE.length - 1))].name }
-    onUpdateColumn({ ...column, options: [...options, option] })
-    onChange(option.id)
+    onCreate({ ...column, options: [...options, option] }, option.id)
     close()
   }
 
@@ -177,6 +203,8 @@ function SelectCell({ column, value, readOnly, onChange, onUpdateColumn }: {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && q && !composing(e)) {
+                // Focus goes back to the cell, where this Enter would press the button and reopen the list.
+                e.preventDefault()
                 if (exact) { onChange(exact.id); close() } else create()
               }
               e.stopPropagation()
@@ -295,6 +323,8 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
   useEffect(() => {
     if (!('spec' in parsed)) return
     if (lastWritten.current !== null && serializeTableSpec(parsed.spec) === lastWritten.current) return
+    // An outside change: forget our write, or undoing and redoing back to it would be ignored.
+    lastWritten.current = null
     setSpec(parsed.spec)
   }, [parsed])
 
@@ -305,7 +335,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
     onChange?.(text)
   }, [onChange])
 
-  if ('error' in parsed && !spec) {
+  if ('error' in parsed) {
     return (
       <div className="ink-dt ink-dt-error">
         <strong>{labels.dtError}</strong>
@@ -337,7 +367,20 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
           </div>
         )
       case 'select':
-        return <SelectCell column={col} value={v} readOnly={readOnly} onChange={(nv) => setCell(rowId, col.id, nv)} onUpdateColumn={setColumn} />
+        return (
+          <SelectCell
+            column={col}
+            value={v}
+            readOnly={readOnly}
+            onChange={(nv) => setCell(rowId, col.id, nv)}
+            onUpdateColumn={setColumn}
+            onCreate={(next, optionId) => commit({
+              ...spec,
+              columns: spec.columns.map((x) => (x.id === next.id ? next : x)),
+              rows: spec.rows.map((r) => (r.id === rowId ? { ...r, cells: { ...r.cells, [next.id]: optionId } } : r)),
+            })}
+          />
+        )
       case 'number':
         return (
           <CommitInput
@@ -437,7 +480,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
               )}
             </tr>
           </thead>
-          <tbody>
+          <tbody onKeyDownCapture={tabToNextRow}>
             {spec.rows.map((row) => (
               <tr key={row.id}>
                 {!readOnly && (
@@ -453,7 +496,7 @@ export function DataTable({ source, onChange, onEditAsText }: DataTableProps) {
                     </button>
                   </td>
                 )}
-                {spec.columns.map((c) => <td key={c.id}>{cell(c, row.id, row.cells[c.id])}</td>)}
+                {spec.columns.map((c) => <td key={c.id} data-cell>{cell(c, row.id, row.cells[c.id])}</td>)}
                 {!readOnly && <td className="ink-dt-gutter" />}
               </tr>
             ))}
